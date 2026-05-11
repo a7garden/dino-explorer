@@ -60,7 +60,7 @@ export function clearColliders(): void {
   colliders.length = 0;
 }
 
-// Calculate terrain height at given x,z position
+// Calculate terrain height at given x,z position (matches terrain generation)
 export function getTerrainHeight(x: number, z: number): number {
   let height = 0;
   height += Math.sin(x * 0.02) * 3;
@@ -149,7 +149,6 @@ function createTerrain(): THREE.Group {
     height += Math.sin(x * 0.02) * 3;
     height += Math.sin(z * 0.03) * 2;
     height += Math.sin(x * 0.05 + z * 0.04) * 1.5;
-    height += Math.random() * 0.5;
 
     // Lower terrain near center for pond area
     const distFromCenter = Math.sqrt(x * x + z * z);

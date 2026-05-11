@@ -15,6 +15,7 @@ export interface DinoAnimationState {
   walkPhase: number;
   isMoving: boolean;
   isFleeing: boolean;
+  bodyBaseY: number; // Store initial body Y for consistent bounce
 }
 
 export function createDinoAnimationState(mesh: THREE.Group, _isBiped: boolean): DinoAnimationState {
@@ -81,7 +82,8 @@ export function createDinoAnimationState(mesh: THREE.Group, _isBiped: boolean): 
     head,
     walkPhase: 0,
     isMoving: false,
-    isFleeing: false
+    isFleeing: false,
+    bodyBaseY: body?.position.y ?? 1.0 // Store actual initial Y
   };
 }
 
@@ -126,9 +128,7 @@ export function updateDinoAnimation(
 
     // Body bounce
     if (animState.body) {
-      const currentY = animState.body.position.y;
-      const baseY = currentY; // Use current position as base
-      animState.body.position.y = baseY + Math.abs(Math.sin(animState.walkPhase * 2)) * bounceAmount;
+      animState.body.position.y = animState.bodyBaseY + Math.abs(Math.sin(animState.walkPhase * 2)) * bounceAmount;
     }
 
     // Tail sway
@@ -149,8 +149,7 @@ export function updateDinoAnimation(
     if (legs.backRight) legs.backRight.rotation.x *= 0.9;
 
     if (animState.body) {
-      const baseY = 0.8 * (animState.body.parent?.scale.y || 1);
-      animState.body.position.y = baseY;
+      animState.body.position.y = animState.bodyBaseY;
     }
 
     if (animState.tail) {
