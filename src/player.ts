@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getColliders, Collider, getTerrainHeight, isInWater } from './environment';
+import { getColliders, Collider, getTerrainHeight } from './environment';
 
 export interface Player {
   camera: THREE.Camera;
@@ -85,43 +85,38 @@ export function updatePlayer(player: Player, delta: number): void {
     player.direction.normalize();
     player.direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), (player as any).yaw());
 
-    // Calculate new position
-    const moveVector = player.direction.clone().multiplyScalar(speed * delta);
-    const newPos = player.camera.position.clone().add(moveVector);
+    // Calculate target XZ position
+    const targetX = player.camera.position.x + player.direction.x * speed * delta;
+    const targetZ = player.camera.position.z + player.direction.z * speed * delta;
 
-    // Check if new position is in water - don't allow
-    if (isInWater(newPos.x, newPos.z)) {
-      // Try sliding along water edge
-      const slideX = new THREE.Vector3(newPos.x, player.camera.position.y, player.camera.position.z);
-      const slideZ = new THREE.Vector3(player.camera.position.x, player.camera.position.y, newPos.z);
+    // Get terrain height at target position
+    const targetTerrainY = getTerrainHeight(targetX, targetZ);
 
-      if (!isInWater(slideX.x, slideX.z) && !checkCollision(slideX, getColliders(), player.radius)) {
-        player.camera.position.x = slideX.x;
-      } else if (!isInWater(slideZ.x, slideZ.z) && !checkCollision(slideZ, getColliders(), player.radius)) {
-        player.camera.position.z = slideZ.z;
-      }
+    // Create target position using terrain height at destination
+    const newPos = new THREE.Vector3(targetX, targetTerrainY, targetZ);
+
+    // Check collision with objects (terrain is handled separately)
+    const colliders = getColliders();
+    if (!checkCollision(newPos, colliders, player.radius)) {
+      player.camera.position.x = targetX;
+      player.camera.position.z = targetZ;
     } else {
-      // Check collision with objects
-      const colliders = getColliders();
-      if (!checkCollision(newPos, colliders, player.radius)) {
-        player.camera.position.copy(newPos);
-      } else {
-        // Try sliding along obstacles
-        const slideX = new THREE.Vector3(newPos.x, player.camera.position.y, player.camera.position.z);
-        const slideZ = new THREE.Vector3(player.camera.position.x, player.camera.position.y, newPos.z);
+      // Try sliding along obstacles
+      const slideX = new THREE.Vector3(targetX, targetTerrainY, player.camera.position.z);
+      const slideZ = new THREE.Vector3(player.camera.position.x, targetTerrainY, targetZ);
 
-        if (!checkCollision(slideX, colliders, player.radius) && !isInWater(slideX.x, slideX.z)) {
-          player.camera.position.x = slideX.x;
-        }
-        if (!checkCollision(slideZ, colliders, player.radius) && !isInWater(slideZ.x, slideZ.z)) {
-          player.camera.position.z = slideZ.z;
-        }
+      if (!checkCollision(slideX, colliders, player.radius)) {
+        player.camera.position.x = targetX;
+      } else if (!checkCollision(slideZ, colliders, player.radius)) {
+        player.camera.position.z = targetZ;
       }
     }
   }
 
-  // Follow terrain height
+  // Follow terrain height with smooth interpolation
   const terrainY = getTerrainHeight(player.camera.position.x, player.camera.position.z);
-  player.camera.position.y = terrainY + 1.6;
+  const targetY = terrainY + 1.6;
+  // Smooth height transition (lerp) for smoother uphill/downhill movement
+  player.camera.position.y += (targetY - player.camera.position.y) * 0.3;
   player.position.copy(player.camera.position);
 }

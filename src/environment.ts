@@ -411,16 +411,16 @@ function createBushes(scene: THREE.Scene, count: number): void {
 }
 
 function createWaterFeatures(scene: THREE.Scene): void {
-  // Main pond
+  // Main pond - brighter, more transparent
   const pondGeo = new THREE.CircleGeometry(18, 32);
   const pondMat = new THREE.MeshLambertMaterial({
-    color: 0x4FC3F7,
+    color: 0x29B6F6,
     transparent: true,
-    opacity: 0.85
+    opacity: 0.65
   });
   const pond = new THREE.Mesh(pondGeo, pondMat);
   pond.rotation.x = -Math.PI / 2;
-  pond.position.set(25, 0.08, -15);
+  pond.position.set(25, 0.1, -15);
   scene.add(pond);
 
   // Pond edge rocks
@@ -475,20 +475,25 @@ function createWaterFeatures(scene: THREE.Scene): void {
     streamSegmentGeo.setIndex(indices);
 
     const streamMat = new THREE.MeshLambertMaterial({
-      color: 0x4FC3F7,
+      color: 0x29B6F6,
       transparent: true,
-      opacity: 0.75
+      opacity: 0.65
     });
 
     const streamSegment = new THREE.Mesh(streamSegmentGeo, streamMat);
     scene.add(streamSegment);
   }
 
-  // Small pond near mountains
+  // Small pond near mountains - brighter
   const smallPondGeo = new THREE.CircleGeometry(8, 24);
-  const smallPond = new THREE.Mesh(smallPondGeo, pondMat.clone());
+  const smallPondMat = new THREE.MeshLambertMaterial({
+    color: 0x29B6F6,
+    transparent: true,
+    opacity: 0.65
+  });
+  const smallPond = new THREE.Mesh(smallPondGeo, smallPondMat);
   smallPond.rotation.x = -Math.PI / 2;
-  smallPond.position.set(-80, 0.08, -70);
+  smallPond.position.set(-80, 0.1, -70);
   scene.add(smallPond);
 }
 

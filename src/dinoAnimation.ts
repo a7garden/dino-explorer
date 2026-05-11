@@ -16,6 +16,7 @@ export interface DinoAnimationState {
   isMoving: boolean;
   isFleeing: boolean;
   bodyBaseY: number; // Store initial body Y for consistent bounce
+  meshRef: THREE.Group | undefined; // Reference to parent mesh for bounce
 }
 
 export function createDinoAnimationState(mesh: THREE.Group, _isBiped: boolean): DinoAnimationState {
@@ -83,7 +84,8 @@ export function createDinoAnimationState(mesh: THREE.Group, _isBiped: boolean): 
     walkPhase: 0,
     isMoving: false,
     isFleeing: false,
-    bodyBaseY: body?.position.y ?? 1.0 // Store actual initial Y
+    bodyBaseY: body?.position.y ?? 1.0,
+    meshRef: mesh
   };
 }
 
