@@ -1,10 +1,13 @@
 import * as THREE from 'three';
+import { getColliders, Collider } from './environment';
 
 export interface Player {
   camera: THREE.Camera;
   velocity: THREE.Vector3;
   direction: THREE.Vector3;
   isLocked: boolean;
+  position: THREE.Vector3;
+  radius: number;
 }
 
 export function createPlayer(camera: THREE.Camera): Player {
@@ -12,7 +15,9 @@ export function createPlayer(camera: THREE.Camera): Player {
     camera,
     velocity: new THREE.Vector3(),
     direction: new THREE.Vector3(),
-    isLocked: false
+    isLocked: false,
+    position: camera.position.clone(),
+    radius: 0.5
   };
 
   let yaw = 0;
@@ -54,6 +59,16 @@ export function createPlayer(camera: THREE.Camera): Player {
   return player;
 }
 
+function checkCollision(newPos: THREE.Vector3, colliders: Collider[], playerRadius: number): boolean {
+  for (const collider of colliders) {
+    const dist = newPos.distanceTo(collider.position);
+    if (dist < collider.radius + playerRadius) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function updatePlayer(player: Player, delta: number): void {
   if (!player.isLocked) return;
 
@@ -69,9 +84,30 @@ export function updatePlayer(player: Player, delta: number): void {
   if (player.direction.length() > 0) {
     player.direction.normalize();
     player.direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), (player as any).yaw());
-    player.camera.position.add(player.direction.multiplyScalar(speed * delta));
+
+    // Calculate new position
+    const moveVector = player.direction.clone().multiplyScalar(speed * delta);
+    const newPos = player.camera.position.clone().add(moveVector);
+
+    // Check collision
+    const colliders = getColliders();
+    if (!checkCollision(newPos, colliders, player.radius)) {
+      player.camera.position.copy(newPos);
+    } else {
+      // Try sliding along obstacles
+      const slideX = new THREE.Vector3(newPos.x, player.camera.position.y, player.camera.position.z);
+      const slideZ = new THREE.Vector3(player.camera.position.x, player.camera.position.y, newPos.z);
+
+      if (!checkCollision(slideX, colliders, player.radius)) {
+        player.camera.position.x = slideX.x;
+      }
+      if (!checkCollision(slideZ, colliders, player.radius)) {
+        player.camera.position.z = slideZ.z;
+      }
+    }
   }
 
   // Keep at ground level
   player.camera.position.y = 1.6;
+  player.position.copy(player.camera.position);
 }

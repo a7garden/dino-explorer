@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 
+// Collision data for environmental objects
+export interface Collider {
+  position: THREE.Vector3;
+  radius: number;
+}
+
+const colliders: Collider[] = [];
+
 export function createEnvironment(scene: THREE.Scene): void {
   // Create terrain with hills
   const terrain = createTerrain();
@@ -37,6 +45,19 @@ export function createEnvironment(scene: THREE.Scene): void {
 
   // Add stones/pebbles
   createPebbles(scene, 50);
+}
+
+// Export colliders for collision system
+export function getColliders(): Collider[] {
+  return colliders;
+}
+
+export function addCollider(position: THREE.Vector3, radius: number): void {
+  colliders.push({ position, radius });
+}
+
+export function clearColliders(): void {
+  colliders.length = 0;
 }
 
 function createTerrain(): THREE.Group {
@@ -81,16 +102,14 @@ function createTerrain(): THREE.Group {
 }
 
 function createTreeClusters(scene: THREE.Scene, count: number): void {
-  // Create multiple tree types
   const treeTypes = [
-    { trunkColor: 0x6D4C41, foliageColor: 0x43A047, trunkScale: 1, foliageScale: 1 }, // Standard green
-    { trunkColor: 0x5D4037, foliageColor: 0x66BB6A, trunkScale: 0.8, foliageScale: 0.9 }, // Lighter green
-    { trunkColor: 0x795548, foliageColor: 0x2E7D32, trunkScale: 1.2, foliageScale: 1.3 }, // Dark green, larger
-    { trunkColor: 0x8D6E63, foliageColor: 0x81C784, trunkScale: 0.7, foliageScale: 0.8 }, // Small light tree
+    { trunkColor: 0x6D4C41, foliageColor: 0x43A047, trunkScale: 1, foliageScale: 1 },
+    { trunkColor: 0x5D4037, foliageColor: 0x66BB6A, trunkScale: 0.8, foliageScale: 0.9 },
+    { trunkColor: 0x795548, foliageColor: 0x2E7D32, trunkScale: 1.2, foliageScale: 1.3 },
+    { trunkColor: 0x8D6E63, foliageColor: 0x81C784, trunkScale: 0.7, foliageScale: 0.8 },
   ];
 
   for (let i = 0; i < count; i++) {
-    // Create clumps of 2-4 trees
     const clumpSize = 2 + Math.floor(Math.random() * 3);
     const centerX = (Math.random() - 0.5) * 280;
     const centerZ = (Math.random() - 0.5) * 280;
@@ -99,7 +118,6 @@ function createTreeClusters(scene: THREE.Scene, count: number): void {
       const type = treeTypes[Math.floor(Math.random() * treeTypes.length)];
       const tree = createTree(type);
 
-      // Position within clump
       const angle = Math.random() * Math.PI * 2;
       const radius = Math.random() * 8;
       tree.position.set(
@@ -108,12 +126,15 @@ function createTreeClusters(scene: THREE.Scene, count: number): void {
         centerZ + Math.sin(angle) * radius
       );
 
-      // Random rotation and scale variation
       tree.rotation.y = Math.random() * Math.PI * 2;
       const scaleVariation = 0.8 + Math.random() * 0.4;
       tree.scale.multiplyScalar(scaleVariation);
 
       scene.add(tree);
+
+      // Add collision for tree trunk
+      const trunkRadius = 0.5 * type.trunkScale * scaleVariation;
+      addCollider(tree.position.clone(), trunkRadius);
     }
   }
 }
@@ -121,7 +142,7 @@ function createTreeClusters(scene: THREE.Scene, count: number): void {
 function createTree(type: { trunkColor: number; foliageColor: number; trunkScale: number; foliageScale: number }): THREE.Group {
   const group = new THREE.Group();
 
-  // Trunk - slightly tapered
+  // Trunk
   const trunkGeo = new THREE.CylinderGeometry(0.25 * type.trunkScale, 0.45 * type.trunkScale, 2.5 * type.trunkScale, 6);
   const trunkMat = new THREE.MeshLambertMaterial({ color: type.trunkColor });
   const trunk = new THREE.Mesh(trunkGeo, trunkMat);
@@ -129,7 +150,7 @@ function createTree(type: { trunkColor: number; foliageColor: number; trunkScale
   trunk.castShadow = true;
   group.add(trunk);
 
-  // Foliage - using icosahedron for rounder low-poly look
+  // Foliage - icosahedron for rounder low-poly look
   const foliageGeo = new THREE.IcosahedronGeometry(2 * type.foliageScale, 0);
   const foliageMat = new THREE.MeshLambertMaterial({ color: type.foliageColor, flatShading: true });
   const foliage = new THREE.Mesh(foliageGeo, foliageMat);
@@ -159,6 +180,12 @@ function createRockClusters(scene: THREE.Scene, count: number): void {
       );
 
       scene.add(rock);
+
+      // Add collision for larger rocks
+      const rockSize = rock.scale.x * rock.scale.y * rock.scale.z;
+      if (rockSize > 0.5) {
+        addCollider(rock.position.clone(), 1.0);
+      }
     }
   }
 }
@@ -166,11 +193,10 @@ function createRockClusters(scene: THREE.Scene, count: number): void {
 function createRock(): THREE.Group {
   const group = new THREE.Group();
 
-  // Random rock type
   const rockTypes = [
-    { geo: new THREE.DodecahedronGeometry(1.2, 0), color: 0x78909C }, // Blue-grey
-    { geo: new THREE.OctahedronGeometry(1.0, 0), color: 0x8D8D8D }, // Grey
-    { geo: new THREE.TetrahedronGeometry(1.3, 0), color: 0xA1887F }, // Brown-ish
+    { geo: new THREE.DodecahedronGeometry(1.2, 0), color: 0x78909C },
+    { geo: new THREE.OctahedronGeometry(1.0, 0), color: 0x8D8D8D },
+    { geo: new THREE.TetrahedronGeometry(1.3, 0), color: 0xA1887F },
   ];
 
   const type = rockTypes[Math.floor(Math.random() * rockTypes.length)];
@@ -229,13 +255,8 @@ function createGrassPatches(scene: THREE.Scene, count: number): void {
 
 function createFlowerClusters(scene: THREE.Scene, count: number): void {
   const flowerColors = [
-    0xE91E63, // Pink
-    0xFF9800, // Orange
-    0x9C27B0, // Purple
-    0xFFEB3B, // Yellow
-    0xF44336, // Red
-    0x03A9F4, // Light blue
-    0xE1BEE7, // Light purple
+    0xE91E63, 0xFF9800, 0x9C27B0, 0xFFEB3B,
+    0xF44336, 0x03A9F4, 0xE1BEE7,
   ];
 
   for (let i = 0; i < count; i++) {
@@ -271,7 +292,7 @@ function createFlower(color: number): THREE.Group {
   stem.position.y = 0.2;
   group.add(stem);
 
-  // Flower head - small icosahedron
+  // Flower head
   const headGeo = new THREE.IcosahedronGeometry(0.15, 0);
   const headMat = new THREE.MeshLambertMaterial({ color });
   const head = new THREE.Mesh(headGeo, headMat);
@@ -311,6 +332,9 @@ function createBushes(scene: THREE.Scene, count: number): void {
       (Math.random() - 0.5) * 250
     );
     scene.add(bush);
+
+    // Add collision for bushes
+    addCollider(bush.position.clone(), 1.2);
   }
 }
 
@@ -327,7 +351,7 @@ function createWaterFeatures(scene: THREE.Scene): void {
   pond.position.set(25, 0.08, -15);
   scene.add(pond);
 
-  // Pond edge - rocks around it
+  // Pond edge rocks
   const rockCount = 20;
   for (let i = 0; i < rockCount; i++) {
     const angle = (i / rockCount) * Math.PI * 2;
@@ -347,7 +371,7 @@ function createWaterFeatures(scene: THREE.Scene): void {
     scene.add(rock);
   }
 
-  // Stream/creek - flat water path using extruded shape
+  // Stream/creek - flat water path using ribbon-like segments
   const streamPath = new THREE.CatmullRomCurve3([
     new THREE.Vector3(25, 0.1, -15),
     new THREE.Vector3(15, 0.1, -10),
@@ -356,7 +380,6 @@ function createWaterFeatures(scene: THREE.Scene): void {
     new THREE.Vector3(-40, 0.1, 10),
   ]);
 
-  // Create flat water stream using ribbon-like path
   const streamPoints = streamPath.getPoints(30);
   const streamWidth = 3;
 
@@ -373,10 +396,7 @@ function createWaterFeatures(scene: THREE.Scene): void {
       p2.x - perpendicular.x * streamWidth, 0.1, p2.z - perpendicular.z * streamWidth,
     ]);
 
-    const indices = [
-      0, 2, 1,
-      1, 2, 3
-    ];
+    const indices = [0, 2, 1, 1, 2, 3];
 
     const streamSegmentGeo = new THREE.BufferGeometry();
     streamSegmentGeo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
