@@ -1,6 +1,7 @@
 import { Player } from './player';
 import { Dinosaur } from './dinosaurs';
 import { addToInventory } from './inventory';
+import { renderInventory } from './ui';
 
 export function setupInteraction(player: Player, dinosaurs: Dinosaur[]) {
   const prompt = document.getElementById('interaction-prompt')!;
@@ -42,6 +43,7 @@ export function setupInteraction(player: Player, dinosaurs: Dinosaur[]) {
     dino.collected = true;
     dino.mesh.visible = false;
     addToInventory(dino);
+    renderInventory(); // Update UI
     nearbyDino = null;
     prompt.style.display = 'none';
   }

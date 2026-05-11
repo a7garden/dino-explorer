@@ -24,7 +24,7 @@ export const DINO_CONFIGS: Record<string, DinoTypeConfig> = {
   '티라노사우루스': { speed: 2.5, fleeThreshold: 0, idleDuration: 3, wanderRadius: 30 },
   '브라키오사우루스': { speed: 2, fleeThreshold: 0, idleDuration: 4, wanderRadius: 25 },
   '트리케라톱스': { speed: 3, fleeThreshold: 0, idleDuration: 3, wanderRadius: 20 },
-  '스tegodon': { speed: 2, fleeThreshold: 0, idleDuration: 5, wanderRadius: 20 },
+  '스테크odon': { speed: 2, fleeThreshold: 0, idleDuration: 5, wanderRadius: 20 },
   '파키케팔로사우루스': { speed: 3.5, fleeThreshold: 20, idleDuration: 2, wanderRadius: 15 },
   '아프로사우루스': { speed: 4, fleeThreshold: 25, idleDuration: 2, wanderRadius: 20 }
 };
