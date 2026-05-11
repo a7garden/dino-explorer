@@ -60,6 +60,79 @@ export function clearColliders(): void {
   colliders.length = 0;
 }
 
+// Calculate terrain height at given x,z position
+export function getTerrainHeight(x: number, z: number): number {
+  let height = 0;
+  height += Math.sin(x * 0.02) * 3;
+  height += Math.sin(z * 0.03) * 2;
+  height += Math.sin(x * 0.05 + z * 0.04) * 1.5;
+
+  // Flatten near pond
+  const distFromCenter = Math.sqrt(x * x + z * z);
+  if (distFromCenter < 50) {
+    height *= 0.3;
+  }
+
+  return height;
+}
+
+// Check if position is in water
+export function isInWater(x: number, z: number): boolean {
+  // Main pond at (25, -15) with radius 18
+  const pondDist = Math.sqrt((x - 25) ** 2 + (z + 15) ** 2);
+  if (pondDist < 18) return true;
+
+  // Small pond at (-80, -70) with radius 8
+  const smallPondDist = Math.sqrt((x + 80) ** 2 + (z + 70) ** 2);
+  if (smallPondDist < 8) return true;
+
+  // Stream path check (simplified)
+  // Stream goes from (25,-15) to (-40,10)
+  // Check distance to line segment
+  const streamPoints = [
+    { x: 25, z: -15 },
+    { x: 15, z: -10 },
+    { x: 0, z: -5 },
+    { x: -20, z: 0 },
+    { x: -40, z: 10 }
+  ];
+
+  for (let i = 0; i < streamPoints.length - 1; i++) {
+    const p1 = streamPoints[i];
+    const p2 = streamPoints[i + 1];
+    const dist = pointToLineDistance(x, z, p1.x, p1.z, p2.x, p2.z);
+    if (dist < 3) return true; // stream width is 3
+  }
+
+  return false;
+}
+
+function pointToLineDistance(px: number, pz: number, x1: number, z1: number, x2: number, z2: number): number {
+  const A = px - x1;
+  const B = pz - z1;
+  const C = x2 - x1;
+  const D = z2 - z1;
+
+  const dot = A * C + B * D;
+  const lenSq = C * C + D * D;
+  let param = -1;
+  if (lenSq !== 0) param = dot / lenSq;
+
+  let xx, zz;
+  if (param < 0) {
+    xx = x1;
+    zz = z1;
+  } else if (param > 1) {
+    xx = x2;
+    zz = z2;
+  } else {
+    xx = x1 + param * C;
+    zz = z1 + param * D;
+  }
+
+  return Math.sqrt((px - xx) ** 2 + (pz - zz) ** 2);
+}
+
 function createTerrain(): THREE.Group {
   const group = new THREE.Group();
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getColliders, Collider } from './environment';
+import { getColliders, Collider, getTerrainHeight, isInWater } from './environment';
 
 export interface Player {
   camera: THREE.Camera;
@@ -89,25 +89,39 @@ export function updatePlayer(player: Player, delta: number): void {
     const moveVector = player.direction.clone().multiplyScalar(speed * delta);
     const newPos = player.camera.position.clone().add(moveVector);
 
-    // Check collision
-    const colliders = getColliders();
-    if (!checkCollision(newPos, colliders, player.radius)) {
-      player.camera.position.copy(newPos);
-    } else {
-      // Try sliding along obstacles
+    // Check if new position is in water - don't allow
+    if (isInWater(newPos.x, newPos.z)) {
+      // Try sliding along water edge
       const slideX = new THREE.Vector3(newPos.x, player.camera.position.y, player.camera.position.z);
       const slideZ = new THREE.Vector3(player.camera.position.x, player.camera.position.y, newPos.z);
 
-      if (!checkCollision(slideX, colliders, player.radius)) {
+      if (!isInWater(slideX.x, slideX.z) && !checkCollision(slideX, getColliders(), player.radius)) {
         player.camera.position.x = slideX.x;
-      }
-      if (!checkCollision(slideZ, colliders, player.radius)) {
+      } else if (!isInWater(slideZ.x, slideZ.z) && !checkCollision(slideZ, getColliders(), player.radius)) {
         player.camera.position.z = slideZ.z;
+      }
+    } else {
+      // Check collision with objects
+      const colliders = getColliders();
+      if (!checkCollision(newPos, colliders, player.radius)) {
+        player.camera.position.copy(newPos);
+      } else {
+        // Try sliding along obstacles
+        const slideX = new THREE.Vector3(newPos.x, player.camera.position.y, player.camera.position.z);
+        const slideZ = new THREE.Vector3(player.camera.position.x, player.camera.position.y, newPos.z);
+
+        if (!checkCollision(slideX, colliders, player.radius) && !isInWater(slideX.x, slideX.z)) {
+          player.camera.position.x = slideX.x;
+        }
+        if (!checkCollision(slideZ, colliders, player.radius) && !isInWater(slideZ.x, slideZ.z)) {
+          player.camera.position.z = slideZ.z;
+        }
       }
     }
   }
 
-  // Keep at ground level
-  player.camera.position.y = 1.6;
+  // Follow terrain height
+  const terrainY = getTerrainHeight(player.camera.position.x, player.camera.position.z);
+  player.camera.position.y = terrainY + 1.6;
   player.position.copy(player.camera.position);
 }
