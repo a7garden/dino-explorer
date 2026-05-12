@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DinoAI, DinoState, DinoTypeConfig, DINO_CONFIGS, createDinoAI, updateDinoAI } from './dinoAI';
 import { DinoAnimationState, createDinoAnimationState, updateDinoAnimation } from './dinoAnimation';
+import { getTerrainHeight } from './environment';
 
 export interface Dinosaur {
   mesh: THREE.Group;
@@ -15,12 +16,12 @@ export interface Dinosaur {
 }
 
 const DINOSAUR_DATA = [
-  { name: '티라노사우루스', emoji: '🦖', scale: 2.5, color: 0x7CB342 },
-  { name: '브라키오사우루스', emoji: '🦕', scale: 3.0, color: 0x66BB6A },
-  { name: '트리케라톱스', emoji: '🦏', scale: 2.0, color: 0xFFB74D },
-  { name: '스tegodon', emoji: '🦣', scale: 2.8, color: 0x90A4AE },
-  { name: '파키케팔로사우루스', emoji: '🦎', scale: 1.5, color: 0xBA68C8 },
-  { name: '아프로사우루스', emoji: '🦕', scale: 2.2, color: 0x81D4FA }
+  { name: '티라노사우루스', emoji: '🦖', scale: 2.0, color: 0x7CB342 },
+  { name: '브라키오사우루스', emoji: '🦕', scale: 1.3, color: 0x66BB6A },
+  { name: '트리케라톱스', emoji: '🦏', scale: 1.2, color: 0xFFB74D },
+  { name: '스tegodon', emoji: '🦣', scale: 1.2, color: 0x90A4AE },
+  { name: '파키케팔로사우루스', emoji: '🦎', scale: 1.2, color: 0xBA68C8 },
+  { name: '아프로사우루스', emoji: '🦕', scale: 1.0, color: 0x81D4FA }
 ];
 
 function createBoxLimb(width: number, height: number, depth: number, color: number): THREE.Mesh {
@@ -28,6 +29,7 @@ function createBoxLimb(width: number, height: number, depth: number, color: numb
   const mat = new THREE.MeshLambertMaterial({ color });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'leg';
+  mesh.position.y = -height / 2; // Position so bottom is at y=0
   return mesh;
 }
 
@@ -129,6 +131,12 @@ function createBrachiosaurus(color: number, scale: number): THREE.Group {
   body.name = 'body';
   group.add(body);
 
+  // Lower body / belly to connect with legs
+  const bellyGeo = new THREE.CylinderGeometry(0.9 * scale, 0.7 * scale, 1.2 * scale, 6);
+  const belly = new THREE.Mesh(bellyGeo, bodyMat);
+  belly.position.y = 1.0 * scale;
+  group.add(belly);
+
   // Long neck - multiple segments
   const neckSegments = 4;
   for (let i = 0; i < neckSegments; i++) {
@@ -147,7 +155,7 @@ function createBrachiosaurus(color: number, scale: number): THREE.Group {
   head.name = 'head';
   group.add(head);
 
-  // Four pillar legs
+  // Four pillar legs - positioned to reach ground
   const legY = 0.6 * scale;
   const legPositions = [
     [-0.7 * scale, legY, 0.8 * scale],
@@ -185,6 +193,12 @@ function createTriceratops(color: number, scale: number): THREE.Group {
   body.position.y = 1.2 * scale;
   body.name = 'body';
   group.add(body);
+
+  // Lower belly to connect to legs
+  const bellyGeo = new THREE.CylinderGeometry(0.7 * scale, 0.5 * scale, 0.9 * scale, 6);
+  const belly = new THREE.Mesh(bellyGeo, bodyMat);
+  belly.position.y = 0.55 * scale;
+  group.add(belly);
 
   // Frill (neck shield)
   const frillGeo = new THREE.CylinderGeometry(0.9 * scale, 1.0 * scale, 0.12 * scale, 8);
@@ -224,7 +238,7 @@ function createTriceratops(color: number, scale: number): THREE.Group {
   noseHorn.rotation.x = -0.3;
   group.add(noseHorn);
 
-  // Four sturdy legs
+  // Four sturdy legs - positioned lower
   const legY = 0.5 * scale;
   const legPositions = [
     [-0.6 * scale, legY, 0.7 * scale],
@@ -263,6 +277,12 @@ function createStegodon(color: number, scale: number): THREE.Group {
   body.name = 'body';
   group.add(body);
 
+  // Lower belly to connect body to legs
+  const bellyGeo = new THREE.CylinderGeometry(0.8 * scale, 0.6 * scale, 1.0 * scale, 6);
+  const belly = new THREE.Mesh(bellyGeo, bodyMat);
+  belly.position.y = 0.7 * scale;
+  group.add(belly);
+
   // Head
   const headGeo = new THREE.BoxGeometry(0.9 * scale, 0.8 * scale, 1.2 * scale);
   const head = new THREE.Mesh(headGeo, bodyMat);
@@ -289,8 +309,8 @@ function createStegodon(color: number, scale: number): THREE.Group {
     group.add(tusk);
   });
 
-  // Four massive legs
-  const legY = 0.55 * scale;
+  // Four massive legs - positioned lower to reach ground
+  const legY = 0.5 * scale;
   const legPositions = [
     [-0.65 * scale, legY, 0.8 * scale],
     [0.65 * scale, legY, 0.8 * scale],
@@ -386,6 +406,12 @@ function createAphrosaurus(color: number, scale: number): THREE.Group {
   body.name = 'body';
   group.add(body);
 
+  // Lower belly to connect to legs
+  const bellyGeo = new THREE.CylinderGeometry(0.55 * scale, 0.4 * scale, 0.7 * scale, 6);
+  const belly = new THREE.Mesh(bellyGeo, bodyMat);
+  belly.position.y = 0.5 * scale;
+  group.add(belly);
+
   // Medium neck - 3 segments
   const neckSegments = 3;
   for (let i = 0; i < neckSegments; i++) {
@@ -404,7 +430,7 @@ function createAphrosaurus(color: number, scale: number): THREE.Group {
   head.name = 'head';
   group.add(head);
 
-  // Four slender legs
+  // Four slender legs - positioned lower
   const legY = 0.45 * scale;
   const legPositions = [
     [-0.5 * scale, legY, 0.6 * scale],
@@ -517,5 +543,10 @@ export function updateDinosaurs(dinosaurs: Dinosaur[], playerPos: THREE.Vector3,
     } else {
       updateDinoAnimation(dino.animState, false, isFleeing, dino.config.speed, delta);
     }
+
+    // Snap to terrain height to prevent floating/sinking
+    const terrainY = getTerrainHeight(dino.position.x, dino.position.z);
+    dino.position.y = terrainY;
+    dino.mesh.position.y = terrainY;
   });
 }

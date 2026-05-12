@@ -116,7 +116,8 @@ export function updatePlayer(player: Player, delta: number): void {
   // Follow terrain height with smooth interpolation
   const terrainY = getTerrainHeight(player.camera.position.x, player.camera.position.z);
   const targetY = terrainY + 1.6;
-  // Smooth height transition (lerp) for smoother uphill/downhill movement
-  player.camera.position.y += (targetY - player.camera.position.y) * 0.3;
+  // Use minimum to prevent going below terrain
+  const newY = Math.max(player.camera.position.y, targetY);
+  player.camera.position.y += (newY - player.camera.position.y) * 0.2;
   player.position.copy(player.camera.position);
 }

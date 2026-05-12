@@ -5,6 +5,34 @@ const uiOverlay = document.getElementById('ui-overlay')!;
 
 export function setupUI(_dinosaurs: Dinosaur[]): void {
   renderInventory();
+  showPointerLockHint();
+}
+
+function showPointerLockHint(): void {
+  const hint = document.createElement('div');
+  hint.id = 'pointer-lock-hint';
+  hint.className = 'pointer-lock-hint';
+  hint.textContent = '클릭해서 게임 시작';
+  hint.style.cssText = `
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.7);
+    color: white;
+    padding: 20px 40px;
+    border-radius: 10px;
+    font-size: 18px;
+    z-index: 1000;
+    cursor: pointer;
+  `;
+  document.body.appendChild(hint);
+
+  const hideHint = () => {
+    hint.style.display = 'none';
+  };
+
+  document.addEventListener('click', hideHint, { once: true });
 }
 
 export function renderInventory(): void {
